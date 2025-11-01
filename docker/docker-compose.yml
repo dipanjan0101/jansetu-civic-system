@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: jansetu_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: jansetu2024
+      MONGO_INITDB_DATABASE: jansetu
+    volumes:
+      - mongodb_data:/data/db
+      - ./database/seed_data.js:/docker-entrypoint-initdb.d/seed_data.js:ro
+    networks:
+      - jansetu_network
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: jansetu_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://admin:jansetu2024@mongodb:27017/jansetu?authSource=admin
+      - SECRET_KEY=jansetu-secret-key-2024-production
+      - JWT_SECRET_KEY=jansetu-jwt-secret-2024-production
+      - DEBUG=False
+      - FLASK_ENV=production
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/ml_models:/app/ml_models
+    depends_on:
+      - mongodb
+    networks:
+      - jansetu_network
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: jansetu_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - jansetu_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  jansetu_network:
+    driver: bridge
